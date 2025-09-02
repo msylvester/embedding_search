@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% if query %}{{ query }} - {% endif %}Embedding Search</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1><a href="/" class="logo">🔍 Embedding Search</a></h1>
+            <p class="subtitle">Neural embedding-based semantic search</p>
+        </header>
+
+        <div class="search-section">
+            <form class="search-form" action="/" method="GET">
+                <div class="search-input-group">
+                    <input 
+                        type="text" 
+                        name="q" 
+                        value="{{ query or '' }}" 
+                        placeholder="Search for anything..."
+                        class="search-input"
+                        autofocus
+                        required
+                    >
+                    <input type="hidden" name="top_k" value="{{ top_k or 10 }}">
+                    <button type="submit" class="search-button">Search</button>
+                </div>
+            </form>
+        </div>
+
+        {% if query %}
+        <div class="search-info">
+            <div class="search-stats">
+                {% if results %}
+                    <p>Found {{ total_results }} results in {{ "%.0f"|format(search_time_ms) }}ms</p>
+                    <small>
+                        Query embedding: {{ "%.0f"|format(query_embedding_time_ms) }}ms, 
+                        Vector search: {{ "%.0f"|format(vector_search_time_ms) }}ms
+                    </small>
+                {% else %}
+                    <p>No results found</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="results-section">
+            {% if results %}
+                {% for result in results %}
+                <div class="result-item" data-rank="{{ result.rank }}">
+                    <div class="result-header">
+                        <h3 class="result-title">
+                            <a href="{{ result.url }}" class="result-link">
+                                {{ result.title or result.url }}
+                            </a>
+                        </h3>
+                        <div class="result-meta">
+                            <span class="result-score">Score: {{ "%.3f"|format(result.score) }}</span>
+                            <span class="result-type">{{ result.chunk_id[:8] }}...</span>
+                        </div>
+                    </div>
+                    
+                    <div class="result-content">
+                        <p class="result-snippet">{{ result.snippet }}</p>
+                        {% if result.context and result.context != result.snippet %}
+                        <details class="result-context">
+                            <summary>Show context</summary>
+                            <p class="context-text">{{ result.context }}</p>
+                        </details>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            {% elif query %}
+                <div class="no-results">
+                    <h3>No results found for "{{ query }}"</h3>
+                    <p>Try:</p>
+                    <ul>
+                        <li>Using different keywords</li>
+                        <li>Being more specific or more general</li>
+                        <li>Checking your spelling</li>
+                        <li>Using natural language questions</li>
+                    </ul>
+                </div>
+            {% endif %}
+        </div>
+        {% else %}
+        <div class="home-content">
+            <div class="example-queries">
+                <h2>Try these example queries:</h2>
+                <div class="examples">
+                    <a href="/?q=how to install Python packages" class="example-link">
+                        How to install Python packages
+                    </a>
+                    <a href="/?q=machine learning best practices" class="example-link">
+                        Machine learning best practices
+                    </a>
+                    <a href="/?q=what is the difference between REST and GraphQL" class="example-link">
+                        What is the difference between REST and GraphQL?
+                    </a>
+                    <a href="/?q=how to optimize database performance" class="example-link">
+                        How to optimize database performance
+                    </a>
+                </div>
+            </div>
+
+            <div class="features">
+                <h2>Features</h2>
+                <div class="feature-grid">
+                    <div class="feature">
+                        <h3>🧠 Semantic Search</h3>
+                        <p>Understands the meaning behind your queries, not just keywords.</p>
+                    </div>
+                    <div class="feature">
+                        <h3>🚀 Fast Results</h3>
+                        <p>Millisecond response times with HNSW approximate nearest neighbor search.</p>
+                    </div>
+                    <div class="feature">
+                        <h3>🎯 Context Aware</h3>
+                        <p>Preserves document structure and context for better relevance.</p>
+                    </div>
+                    <div class="feature">
+                        <h3>📄 Rich Snippets</h3>
+                        <p>Shows relevant excerpts with full context when available.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <footer class="footer">
+            <div class="footer-content">
+                <p>&copy; 2024 Embedding Search Engine</p>
+                <div class="footer-links">
+                    <a href="/health">Status</a>
+                    <a href="/stats">Stats</a>
+                    <a href="https://github.com/your-repo" target="_blank">GitHub</a>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // Simple search enhancements
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add keyboard shortcuts
+            document.addEventListener('keydown', function(e) {
+                if (e.key === '/' && e.target.tagName !== 'INPUT') {
+                    e.preventDefault();
+                    document.querySelector('.search-input').focus();
+                }
+            });
+
+            // Highlight search terms in results (simple version)
+            const query = "{{ query }}";
+            if (query) {
+                const terms = query.toLowerCase().split(' ').filter(t => t.length > 2);
+                const resultElements = document.querySelectorAll('.result-snippet, .context-text');
+                
+                resultElements.forEach(element => {
+                    let html = element.innerHTML;
+                    terms.forEach(term => {
+                        const regex = new RegExp(`\\b(${term})\\b`, 'gi');
+                        html = html.replace(regex, '<mark>$1</mark>');
+                    });
+                    element.innerHTML = html;
+                });
+            }
+
+            // Add result click tracking (for analytics)
+            document.querySelectorAll('.result-link').forEach(link => {
+                link.addEventListener('click', function() {
+                    const rank = this.closest('.result-item').dataset.rank;
+                    console.log(`Clicked result ${rank} for query: ${query}`);
+                    // Could send to analytics endpoint
+                });
+            });
+        });
+    </script>
+</body>
+</html>
